@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Editor from "@monaco-editor/react";
 import { runAmpl, getPy } from "./pyodide-runner";
 
@@ -126,6 +126,14 @@ export default function App() {
 
   const active = LESSONS.find((l) => l.id === activeId) ?? LESSONS[0];
   const [tab, setTab] = useState<"editor" | "output">("editor");
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 820px), (pointer: coarse)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   function loadLesson(id: string) {
     const l = LESSONS.find((x) => x.id === id);
@@ -193,14 +201,24 @@ export default function App() {
       <main className={`main tab-${tab}`}>
         <section className="pane editor-pane">
           <div className="pane-title">المحرّر — {active.title} (قابل للتعديل ثم «تشغيل»)</div>
-          <Editor
-            height="100%"
-            defaultLanguage="plaintext"
-            value={code}
-            onChange={(v) => setCode(v ?? "")}
-            options={{ minimap: { enabled: false }, fontSize: 14, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", scrollBeyondLastLine: false, automaticLayout: true, tabSize: 2 }}
-            theme="vs-dark"
-          />
+          {isMobile ? (
+            <textarea
+              className="mobile-editor"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              spellCheck={false}
+              placeholder="اكتب كود AMPL هنا… ثم اضغط «تشغيل»"
+            />
+          ) : (
+            <Editor
+              height="100%"
+              defaultLanguage="plaintext"
+              value={code}
+              onChange={(v) => setCode(v ?? "")}
+              options={{ minimap: { enabled: false }, fontSize: 14, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", scrollBeyondLastLine: false, automaticLayout: true, tabSize: 2 }}
+              theme="vs-dark"
+            />
+          )}
         </section>
 
         <section className="pane out-pane">
